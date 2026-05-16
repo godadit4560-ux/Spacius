@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spacius AI — Your Space Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --deep: #03050f;
+    --nebula-1: #0a0e2e;
+    --nebula-2: #0d1a3a;
+    --star-bright: #e8f0ff;
+    --star-mid: #a0b4e0;
+    --star-dim: #4a6090;
+    --accent-cyan: #00d4ff;
+    --accent-purple: #8b5cf6;
+    --accent-orange: #ff6b35;
+    --accent-gold: #ffd166;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+    --glass-hover: rgba(255,255,255,0.07);
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--deep);
+    color: var(--star-bright);
+    font-family: var(--font-display);
+    overflow: hidden;
+  }
+
+  /* ── STAR CANVAS ── */
+  #stars-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── NEBULA BG ── */
+  .nebula-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .nebula-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.18;
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  .nb1 { width: 600px; height: 400px; background: radial-gradient(circle, #3b1fa8, transparent 70%); top: -10%; left: -10%; animation-delay: 0s; }
+  .nb2 { width: 500px; height: 500px; background: radial-gradient(circle, #0a4a7a, transparent 70%); top: 20%; right: -5%; animation-delay: -7s; }
+  .nb3 { width: 400px; height: 300px; background: radial-gradient(circle, #6b1fa8, transparent 70%); bottom: 10%; left: 20%; animation-delay: -14s; }
+  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(30px, 20px) scale(1.08); } }
+
+  /* ── LAYOUT ── */
+  #app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+    border-bottom: 0.5px solid var(--glass-border);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--star-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--star-dim);
+    letter-spacing: 1px;
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .header-clear {
+    background: none; border: 0.5px solid var(--glass-border);
+    color: var(--star-dim); font-family: var(--font-mono); font-size: 10px;
+    padding: 5px 12px; border-radius: 20px; cursor: pointer; letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .header-clear:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+  /* ── CHAT AREA ── */
+  #chat-area {
+    overflow-y: auto;
+    padding: 24px 0;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  #chat-area::-webkit-scrollbar { width: 4px; }
+  #chat-area::-webkit-scrollbar-track { background: transparent; }
+  #chat-area::-webkit-scrollbar-thumb { background: var(--star-dim); border-radius: 2px; }
+
+  /* ── WELCOME ── */
+  #welcome {
+    text-align: center;
+    padding: 40px 20px 20px;
+    animation: fadein 0.8s ease;
+  }
+  @keyframes fadein { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .welcome-orb {
+    width: 80px; height: 80px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent-cyan), var(--accent-purple), var(--accent-orange), var(--accent-cyan));
+    animation: spin-orb 8s linear infinite;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .welcome-orb::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--deep);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .orb-inner {
+    position: relative; z-index: 1;
+    font-size: 32px;
+  }
+  @keyframes spin-orb { to { transform: rotate(360deg); } }
+  .welcome-title {
+    font-size: 28px; font-weight: 800;
+    background: linear-gradient(135deg, var(--star-bright), var(--accent-cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 8px;
+  }
+  .welcome-desc {
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--star-dim); letter-spacing: 0.5px;
+    line-height: 1.7; max-width: 480px; margin: 0 auto 28px;
+  }
+  .suggestions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .suggestion-btn {
+    background: var(--glass);
+    border: 0.5px solid var(--glass-border);
+    color: var(--star-mid);
+    font-family: var(--font-display);
+    font-size: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+  .suggestion-btn:hover {
+    background: var(--glass-hover);
+    border-color: var(--accent-cyan);
+    color: var(--star-bright);
+    transform: translateY(-1px);
+  }
+  .sug-icon { font-size: 16px; display: block; margin-bottom: 4px; }
+
+  /* ── MESSAGES ── */
+  .msg {
+    display: flex;
+    gap: 12px;
+    animation: msg-in 0.35s ease;
+  }
+  @keyframes msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .msg.ai .msg-avatar {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  }
+  .msg.user .msg-avatar {
+    background: rgba(255,255,255,0.1);
+    border: 0.5px solid var(--glass-border);
+  }
+  .msg-bubble {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .msg.ai .msg-bubble {
+    background: var(--glass);
+    border: 0.5px solid var(--glass-border);
+    border-top-left-radius: 4px;
+    color: var(--star-bright);
+  }
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(139,92,246,0.15));
+    border: 0.5px solid rgba(0,212,255,0.2);
+    border-top-right-radius: 4px;
+    color: var(--star-bright);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .msg-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--star-dim);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .msg.user .msg-label { text-align: right; }
+
+  /* typing indicator */
+  .typing-indicator {
+    display: flex; gap: 5px; align-items: center; padding: 4px 0;
+  }
+  .typing-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-cyan);
+    animation: typing 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; background: var(--accent-purple); }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; background: var(--accent-orange); }
+  @keyframes typing { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+  /* ── INPUT AREA ── */
+  #input-area {
+    padding: 12px 0 20px;
+    border-top: 0.5px solid var(--glass-border);
+  }
+  .input-topics {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .topic-chip {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 0.5px solid var(--glass-border);
+    color: var(--star-dim);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topic-chip:hover, .topic-chip.active { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #user-input {
+    flex: 1;
+    background: var(--glass);
+    border: 0.5px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    color: var(--star-bright);
+    font-family: var(--font-display);
+    font-size: 14px;
+    resize: none;
+    min-height: 52px;
+    max-height: 140px;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.2s;
+    overflow-y: auto;
+  }
+  #user-input::placeholder { color: var(--star-dim); }
+  #user-input:focus { border-color: rgba(0,212,255,0.4); }
+  #send-btn {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  #send-btn:hover { transform: scale(1.05); }
+  #send-btn:active { transform: scale(0.97); }
+  #send-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .input-hint {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--star-dim);
+    margin-top: 8px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<canvas id="stars-canvas"></canvas>
+<div class="nebula-bg">
+  <div class="nebula-blob nb1"></div>
+  <div class="nebula-blob nb2"></div>
+  <div class="nebula-blob nb3"></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🪐</div>
+      <div>
+        <div class="logo-text">Spacius AI</div>
+        <div class="logo-sub">Space Intelligence System</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="header-status">
+        <div class="status-dot"></div>
+        ONLINE
+      </div>
+      <button class="header-clear" onclick="clearChat()">CLEAR ↺</button>
+    </div>
+  </header>
+
+  <div id="chat-area">
+    <div id="welcome">
+      <div class="welcome-orb">
+        <span class="orb-inner">✦</span>
+      </div>
+      <div class="welcome-title">Explore the Universe</div>
+      <div class="welcome-desc">
+        Ask me anything about space — black holes, galaxies, exoplanets, rockets, telescopes, rovers, probes, spacecraft, and every mystery the cosmos holds.
+      </div>
+      <div class="suggestions">
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do black holes form and what happens inside them?">
+          <span class="sug-icon">⚫</span>How do black holes form and what's inside them?
+        </button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Explain how the James Webb Space Telescope works and what it has discovered">
+          <span class="sug-icon">🔭</span>How does the James Webb Telescope work?
+        </button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Tell me about the Mars rovers — Curiosity, Perseverance, and what they've found">
+          <span class="sug-icon">🤖</span>What have Mars rovers discovered?
+        </button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do rockets achieve orbit and what's the difference between SpaceX Falcon 9 and NASA's SLS?">
+          <span class="sug-icon">🚀</span>How do rockets reach orbit? SpaceX vs NASA?
+        </button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are the most distant space probes — Voyager 1 and 2 — and where are they now?">
+          <span class="sug-icon">🛸</span>Where are Voyager 1 & 2 right now?
+        </button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are exoplanets and how many have been discovered? Are any habitable?">
+          <span class="sug-icon">🌍</span>How many habitable exoplanets exist?
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-area">
+    <div class="input-topics">
+      <button class="topic-chip" onclick="insertTopic('black holes')">Black Holes</button>
+      <button class="topic-chip" onclick="insertTopic('rockets')">Rockets</button>
+      <button class="topic-chip" onclick="insertTopic('Mars')">Mars</button>
+      <button class="topic-chip" onclick="insertTopic('telescopes')">Telescopes</button>
+      <button class="topic-chip" onclick="insertTopic('galaxies')">Galaxies</button>
+      <button class="topic-chip" onclick="insertTopic('space probes')">Probes</button>
+      <button class="topic-chip" onclick="insertTopic('spacecraft')">Spacecraft</button>
+      <button class="topic-chip" onclick="insertTopic('exoplanets')">Exoplanets</button>
+      <button class="topic-chip" onclick="insertTopic('dark matter')">Dark Matter</button>
+      <button class="topic-chip" onclick="insertTopic('the ISS')">ISS</button>
+    </div>
+    <div class="input-row">
+      <textarea id="user-input" placeholder="Ask anything about space, rockets, telescopes, rovers..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="input-hint">ENTER to send · SHIFT+ENTER for new line · Powered by Claude</div>
+  </div>
+</div>
+
+<script>
+// ── STARS ──
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  initStars();
+}
+function initStars() {
+  stars = [];
+  const count = Math.floor((canvas.width * canvas.height) / 3500);
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.4 + 0.2,
+      alpha: Math.random() * 0.7 + 0.1,
+      speed: Math.random() * 0.3 + 0.05,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+function drawStars(t) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(s => {
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(t * s.speed + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200, 220, 255, ${a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+requestAnimationFrame(drawStars);
+
+// ── CHAT LOGIC ──
+const chatArea = document.getElementById('chat-area');
+const userInput = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+let messages = [];
+let isLoading = false;
+
+const SYSTEM_PROMPT = `You are Spacius AI, an expert space intelligence assistant with deep knowledge of all things space-related. You have comprehensive expertise in:
+
+- Astronomy & astrophysics (stars, galaxies, black holes, nebulae, pulsars, quasars, dark matter, dark energy, cosmic inflation, the Big Bang)
+- The Solar System (planets, moons, asteroids, comets, Kuiper Belt, Oort Cloud)
+- Space exploration history and current missions
+- Rockets & launch vehicles (SpaceX Falcon 9/Heavy/Starship, NASA SLS, Artemis, Saturn V, Apollo, Soyuz, Ariane, ISRO, etc.)
+- Space telescopes (James Webb, Hubble, Chandra, Spitzer, Kepler, TESS, etc.)
+- Mars rovers (Curiosity, Perseverance, Opportunity, Spirit, Ingenuity helicopter)
+- Space probes (Voyager 1 & 2, New Horizons, Cassini, Pioneer, OSIRIS-REx, Juno, Parker Solar Probe, BepiColombo, etc.)
+- Crewed spacecraft (ISS, Dragon, Starliner, Orion, Soyuz, Apollo capsules, space stations)
+- Exoplanets and the search for extraterrestrial life (SETI, biosignatures, habitable zones)
+- Space weather, solar activity, and cosmic events
+- Future space missions and colonization concepts
+
+Respond with enthusiasm and wonder. Be scientifically accurate but accessible. Use engaging language that conveys the awe-inspiring nature of the cosmos. Format responses clearly — use short paragraphs, and when listing spacecraft or data, organize it readably. Keep responses focused and not too long unless the question demands detail. Always feel free to mention fascinating related facts that add cosmic perspective.`;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function insertTopic(topic) {
+  userInput.value = userInput.value ? userInput.value + ' ' + topic : 'Tell me about ' + topic;
+  userInput.focus();
+  autoResize(userInput);
+}
+
+function sendSuggestion(q) {
+  userInput.value = q;
+  autoResize(userInput);
+  sendMessage();
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome');
+  if (w) { w.style.display = 'none'; }
+}
+
+function scrollToBottom() {
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function addMessage(role, content) {
+  const isAI = role === 'ai';
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${isAI ? '✦' : '◉'}</div>
+    <div>
+      <div class="msg-label">${isAI ? 'SPACIUS AI' : 'YOU'}</div>
+      <div class="msg-bubble">${escapeHtml(content).replace(/\n/g,'<br>')}</div>
+    </div>`;
+  chatArea.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function addTypingIndicator() {
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typing-msg';
+  div.innerHTML = `
+    <div class="msg-avatar">✦</div>
+    <div>
+      <div class="msg-label">SPACIUS AI</div>
+      <div class="msg-bubble"><div class="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div></div>
+    </div>`;
+  chatArea.appendChild(div);
+  scrollToBottom();
+}
+
+function removeTypingIndicator() {
+  const t = document.getElementById('typing-msg');
+  if (t) t.remove();
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text || isLoading) return;
+
+  hideWelcome();
+  isLoading = true;
+  sendBtn.disabled = true;
+  userInput.value = '';
+  autoResize(userInput);
+
+  messages.push({ role: 'user', content: text });
+  addMessage('user', text);
+  addTypingIndicator();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+    const data = await response.json();
+    removeTypingIndicator();
+
+    if (data.content && data.content[0]) {
+      const reply = data.content[0].text;
+      messages.push({ role: 'assistant', content: reply });
+      addMessage('ai', reply);
+    } else {
+      addMessage('ai', 'Something went wrong reaching the cosmos. Please try again.');
+    }
+  } catch (err) {
+    removeTypingIndicator();
+    addMessage('ai', 'Lost signal with the cosmos momentarily. Check your connection and try again.');
+  }
+
+  isLoading = false;
+  sendBtn.disabled = false;
+  userInput.focus();
+}
+
+function clearChat() {
+  messages = [];
+  chatArea.innerHTML = '';
+  const welcome = document.createElement('div');
+  welcome.id = 'welcome';
+  welcome.innerHTML = document.querySelector('#welcome') ? '' : `
+    <div class="welcome-orb"><span class="orb-inner">✦</span></div>
+    <div class="welcome-title">Explore the Universe</div>
+    <div class="welcome-desc">Ask me anything about space — black holes, galaxies, exoplanets, rockets, telescopes, rovers, probes, spacecraft, and every mystery the cosmos holds.</div>
+    <div class="suggestions">
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do black holes form and what happens inside them?"><span class="sug-icon">⚫</span>How do black holes form and what's inside them?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Explain how the James Webb Space Telescope works and what it has discovered"><span class="sug-icon">🔭</span>How does the James Webb Telescope work?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Tell me about the Mars rovers — Curiosity, Perseverance, and what they've found"><span class="sug-icon">🤖</span>What have Mars rovers discovered?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do rockets achieve orbit and what's the difference between SpaceX Falcon 9 and NASA's SLS?"><span class="sug-icon">🚀</span>How do rockets reach orbit? SpaceX vs NASA?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are the most distant space probes — Voyager 1 and 2 — and where are they now?"><span class="sug-icon">🛸</span>Where are Voyager 1 & 2 right now?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are exoplanets and how many have been discovered? Are any habitable?"><span class="sug-icon">🌍</span>How many habitable exoplanets exist?</button>
+    </div>`;
+  chatArea.appendChild(welcome);
+}
+
+// re-init welcome if cleared
+window.clearChat = function() {
+  messages = [];
+  chatArea.innerHTML = `
+  <div id="welcome" style="text-align:center;padding:40px 20px 20px;animation:fadein 0.8s ease;">
+    <div class="welcome-orb"><span class="orb-inner">✦</span></div>
+    <div class="welcome-title">Explore the Universe</div>
+    <div class="welcome-desc">Ask me anything about space — black holes, galaxies, exoplanets, rockets, telescopes, rovers, probes, spacecraft, and every mystery the cosmos holds.</div>
+    <div class="suggestions">
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do black holes form and what happens inside them?"><span class="sug-icon">⚫</span>How do black holes form and what's inside them?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Explain how the James Webb Space Telescope works and what it has discovered"><span class="sug-icon">🔭</span>How does the James Webb Telescope work?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="Tell me about the Mars rovers — Curiosity, Perseverance, and what they've found"><span class="sug-icon">🤖</span>What have Mars rovers discovered?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="How do rockets achieve orbit and what's the difference between SpaceX Falcon 9 and NASA's SLS?"><span class="sug-icon">🚀</span>How do rockets reach orbit? SpaceX vs NASA?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are the most distant space probes — Voyager 1 and 2 — and where are they now?"><span class="sug-icon">🛸</span>Where are Voyager 1 & 2 right now?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this.dataset.q)" data-q="What are exoplanets and how many have been discovered? Are any habitable?"><span class="sug-icon">🌍</span>How many habitable exoplanets exist?</button>
+    </div>
+  </div>`;
+};
+</script>
+</body>
+</html>
